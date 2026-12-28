@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8">
+    <title>2026 Swedish</title>
+    <!-- 2025 by Thomas Colthurst -->
+    <!-- 2026 update by Rikard Nordin, dynamic size and randomized categories/words -->
+    <!-- Original at https://thomaswc.com/2025.html -->
+    <!-- Released under a Creative Commons Share Alike with Attribution License -->
+    <!-- See https://creativecommons.org/licenses/by-sa/4.0/ -->
+    <style>
+body {
+    background-color: white; /* Or #fff or #ffffff */
+}
+
+.bigbut {
+    width:100%; height:100%; display:block;
+}
+
+.shake {
+    animation: shake 0.5s;
+    animation-iteration-count: 1;
+}
+
+.numCirc {
+    border-radius: 70%;
+    background: white; /* #fff; */
+    border: 2px solid red; /* #666; */
+    color: red; /* #666; */
+    text-align: center;
+}
+
+.red {
+    color: red;
+}
+
+.floating {
+    position: fixed;
+    z-index: 999;
+    background-color: lightblue;
+}
+
+#fireworks {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10000;
+}
+
+@keyframes shake {
+  0% { transform: translateX(1px) rotate(0deg); }
+  10% { transform: translateX(-1px) rotate(-1deg); }
+  20% { transform: translateX(-3px) rotate(1deg); }
+  30% { transform: translateX(3px) rotate(0deg); }
+  40% { transform: translateX(1px) rotate(1deg); }
+  50% { transform: translateX(-1px) rotate(-1deg); }
+  60% { transform: translateX(-3px) rotate(0deg); }
+  70% { transform: translateX(3px) rotate(-1deg); }
+  80% { transform: translateX(-1px) rotate(1deg); }
+  90% { transform: translateX(1px) rotate(0deg); }
+  100% { transform: translateX(1px) rotate(-1deg); }
+}
+    </style>
+  </head>
+  <body>
+        <canvas id="fireworks"></canvas>
+<div class="floating">
+    <span id="instructions"> </span> &nbsp;
+   Score: <span id="score">0</span> &nbsp; Mistakes: <span id="mistakes">0</span> &nbsp;
+    <button type="button" id="deselect" style="" disabled onclick="deselect()">Deselect</button>
+    <button type="button" id="newgame" style="display: none;" onclick="resetGame()">New Game</button>
+</div>
+<div style="padding-top: 16px; position: absolute" id="board"></div>
+
+        <script>
+            // Bugs:
+            // Feature requests:
+            // 1) Don't penalize already guessed.
+
+            // Globals
+            const M = 45;  // Board size
+
+            var score = 0;
+            var mistakes = 0;
+
+            var selected = 0;  // The currently selected button, if any.
+
+            var wordlist = [];  // Actually, a list of (word, category) pairs
+
+
+            // The categories.
+
+            var cats = {};
+
+         // #1.
+         cats["Grundämnen"] = ["Väte", "Helium", "Litium", "Beryllium", "Bor", "Kol", "Kväve", "Syre", "Fluor", "Neon", "Natrium", "Magnesium", "Aluminium", "Kisel", "Fosfor", "Svavel", "Klor", "Argon", "Kalium", "Kalcium", "Scandium", "Titan", "Vanadin", "Krom", "Mangan", "Järn", "Kobolt", "Nickel", "Koppar", "Zink", "Gallium", "Germanium", "Arsenik", "Selen", "Brom", "Krypton", "Rubidium", "Strontium", "Yttrium", "Zirkonium", "Niob", "Molybden", "Teknetium", "Rutenium", "Rhodium", "Palladium", "Silver", "Kadmium", "Indium", "Tenn", "Antimon", "Tellur", "Jod", "Xenon", "Cesium", "Barium", "Lantan", "Cerium", "Praseodym", "Neodym", "Prometium", "Samarium", "Europium", "Gadolinium", "Terbium", "Dysprosium", "Holmium", "Erbium", "Tulium", "Ytterbium", "Lutetium", "Hafnium", "Tantal", "Volfram", "Rhenium", "Osmium", "Iridium", "Platina", "Guld", "Kvicksilver", "Tallium", "Bly", "Bismut", "Polonium", "Astat", "Radon", "Francium", "Radium", "Aktinium", "Torium", "Protaktinium", "Uran", "Neptunium", "Plutonium", "Americium", "Curium", "Berkelium", "Californium", "Einsteinium", "Fermium", "Mendelevium", "Nobelium", "Lawrencium", "Rutherfordium", "Dubnium", "Seaborgium", "Bohrium", "Hassium", "Meitnerium", "Darmstadtium", "Röntgenium", "Copernicium", "Nihonium", "Flerovium", "Moscovium", "Livermorium", "Tenness", "Oganesson"];
+
+         // #2
+         cats["Afrikanska länder"] = ["Algeriet", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi", "Centralafrikanska republiken", "Djibouti", "Egypten", "Ekvatorialguinea", "Elfenbenskusten", "Eritrea", "Eswatini", "Etiopien", "Gabon", "Gambia", "Ghana", "Guinea", "Guinea-Bissau", "Kamerun", "Kap Verde", "Kenya", "Komorerna", "Kongo-Brazzaville", "Kongo-Kinshasa", "Lesotho", "Liberia", "Libyen", "Madagaskar", "Malawi", "Mali", "Marocko", "Mauretanien", "Mauritius", "Moçambique", "Namibia", "Niger", "Nigeria", "Rwanda", "São Tomé och Príncipe", "Senegal", "Seychellerna", "Sierra Leone", "Somalia", "Sudan", "Sydafrika", "Sydsudan", "Tanzania", "Tchad", "Togo", "Tunisien", "Uganda", "Zambia", "Zimbabwe"];
+
+         // #3. Sam (tolkienkaraktärer)
+         cats["Muppar"] = ["Kermit", "Miss Piggy", "Fozzie", "Gonzo", "Svenske kocken", "Animal", "Statler", "Waldorf", "Scooter", "Rizzo", "Beaker", "Dr. Bunsen Honeydew", "Rowlf", "Dr. Teeth", "Janice", "Floyd Pepper", "Zoot", "Lips", "Sweetums", "Pepe", "Robin", "Camilla", "Onkel Deadly", "Galne Harry", "Beauregard", "Lew Zealand", "Link Hogthrob", "Dr. Julius Strangepork", "Pops", "Marvin Suggs", "Bobo", "Walter", "Constantine", "Bean", "Thog", "Stora Stygga Carl", "Johnny Fiama", "Sal Minella", "Wayne", "Wanda", "Annie Sue", "Foo-Foo", "George", "Gobo", "Moki", "Vembi", "Vips", "Bober", "Farbror Resande Mac", "Doc", "Sprocket", "Gullan Gorg", "Kung Gorg", "Drottning Gorg", "Marjory", "Phil", "Felix"];
+
+         // #4
+         cats["Amerikanska delstater"] = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"];
+
+         // #5 i (tangenter)
+         cats["Prepositioner"] = ["av", "bakom", "bland", "bredvid", "efter", "enligt", "från", "för", "förbi", "genom", "hos", "ifrån", "inför", "inkring", "innan", "innanför", "inom", "intill", "jämte", "kring", "längs", "med", "mellan", "mot", "nedanför", "om", "omkring", "ovan", "ovanför", "per", "på", "runt", "sedan", "till", "trots", "under", "undan", "utan", "utanför", "utmed", "utom", "ur", "via", "vid", "å", "åt", "över", "angående", "beträffande", "gentemot", "medelst", "mot bakgrund av", "oaktat", "tillika"];
+
+         // #6
+         cats["Taltyper"] = ["Naturliga", "Hela", "Rationella", "Reella", "Irrationella", "Imaginära", "Komplexa", "P-adiska", "Decimala", "Binära", "Positiva", "Negativa", "Jämna", "Udda", "Primtal", "Sammansatta", "Triangel", "Kvadrat", "Fibonacci", "Perfekta", "Algebraiska", "Transcendenta", "Transfinita", "Ordinal", "Surreella", "Beräkningsbara", "Konstruerbara", "Hyperkomplexa", "Icke-standard", "Konkreta", "Abstrakta", "Benämnda", "Ymniga", "Bell", "Carmichael", "Catalan", "Euler", "Fakultet", "Figur", "Lyckliga", "Hyperperfekta", "Tur", "Lucas", "Motzkin", "Padovan", "Partition", "Praktiska", "Pseudoprimtal", "Semiprimtal", "Superperfekta", "Ulam", "Kardinal", "Vänliga", "Sällskapliga", "Defekta", "Automorfa", "Narcissistiska", "Vampyr", "Kvaternioner", "Oktonioner"];
+
+         // #7.
+         cats["Memer"] = ["Vem var det som kasta?", "Tjosan, din jävel", "Jag har närt en kommunist vid min barm!", "Rotebroare", "Laserturken", "Du är för dålig för att kasta sten", "Hatten är din", "De e najs", "Klart grabben ska diska", "Körkortsturken", "Flytta på bilfan!", "Äh, håll käften", "Gilla läget", "Arga lappen", "Fredagsmys", "Knugen", "Svennebanan", "Göran Persson som äter chokladboll", "Edward Blom med handen i en kalkon", "Leif GW Persson som suckar", "Jävla u-land", "Mulle Meck", "Dansbandskungen", "Schnappi", "Crazy Frog", "Jag har en plan", "Mitt Europa bygger inga murar", "Jag är inte bitter", "Vart är brudarna", "Nää, jag tror faktiskt inte det", "Ingenting är omöjligt", "Nu är det fredag", "Bror, jag svär", "När man festar festar man", "Storma skiten ur dom", "Tänkte inte på det", "Jag är döden", "Kåt, glad och tacksam", "Danskjävlar!", "Bron är sprängd", "Minns Ådalen", "Skål ta mig fan!", "Det är mycket nu", "Tjenare mannen", "Ingen deg, inget kneg", "Hur tänkte du här?", "Fel, fel, fel!", "De e bar å åk", "Spik i foten", "Bärs som bärs", "Kaffe och bulle", "Så ska det låta"];
+
+         // #8.
+         cats["Däggdjur"] = ["Näbbmus", "Mullvad", "Hund", "Räv", "Varg", "Schakal", "Björn", "Skunk", "Grävling", "Vessla", "Tvättbjörn", "Näsbjörn", "Säl", "Valross", "Sjölejon", "Katt", "Lejon", "Tiger", "Leopard", "Lodjur", "Puma", "Gepard", "Hyena", "Mungo", "Kamel", "Gris", "Vårtsvin", "Navelsvin", "Flodhäst", "Val", "Narval", "Vitval", "Delfin", "Tumlare", "Mushjort", "Giraff", "Okapi", "Älg", "Ren", "Hjort", "Buffel", "Antilop", "Gasell", "Får", "Fladdermus", "Bältdjur", "Lemur", "Pungråtta", "Vombat", "Känguru", "Igelkott", "Kanin", "Häst", "Zebra", "Noshörning", "Myrslok", "Sengångare", "Apa", "Elefant", "Ekorre", "Mus", "Bäver", "Råtta", "Piggsvin", "Jordsvin", "Manat", "Fjällräv", "Järv", "Utter", "Mård", "Hermelin", "Gnu", "Kapybara", "Koala", "Näbbdjur", "Myrpiggsvin", "Sork", "Myskoxe", "Vikare", "Iller", "Mink", "Fjällämmel", "Fälthare", "Rådjur", "Vildsvin", "Sillval", "Hamster", "Babian", "Marsvin", "Murmeldjur", "Chinchilla", "Lama", "Alpacka", "Surikat", "Panda"];
+
+         // #9. Censored: triangel (taltyp)
+         cats["Musikinstrument"] = ["Gitarr", "Violin", "Trummor", "Bas", "Oboe", "Piano", "Synthesizer", "Cello", "Harpa", "Viola", "Banjo", "Mandolin", "Ukulele", "Luta", "Sitar", "Lyra", "Flöjt", "Klarinett", "Saxofon", "Fagott", "Blockflöjt", "Pikoloflöjt", "Trumpet", "Trombon", "Tuba", "Valthorn", "Orgel", "Cembalo", "Tamburin", "Xylofon", "Dragspel", "Säckpipa", "Cymbal", "Didgeridoo", "Munspel", "Okarina", "Cittra", "Visselpipa", "Theremin", "Vibrafon", "Pukor", "Nyckelharpa", "Panflöjt", "Kastanjetter", "Maracas", "Vevlira", "Kalimba", "Bongotrummor", "Kora", "Congas", "Kantele", "Bockhorn", "Spilåpipa", "Träskofiol", "Hummel"];
+
+         // #10
+         cats["Hundraser"] = ["Fransk bulldogg", "Labrador", "Golden retriever", "Schäfer", "Pudel", "Tax", "Beagle", "Rottweiler", "Engelsk bulldogg", "Korthårig vorsteh", "Yorkshireterrier", "Australian shepherd", "King charles spaniel", "Cane corso", "Welsh corgi", "Dobermann", "Boxer", "Dvärgschnauzer", "Berner sennen", "Shih tzu", "Grand danois", "Pomeranian", "Bostonterrier", "Miniature american shepherd", "Bichon havanais", "Siberian husky", "Chihuahua", "Engelsk springer spaniel", "Shetland sheepdog", "Border collie", "Breton", "Cocker spaniel", "Malinois", "Basset", "Vizsla", "Malteser", "Mops", "Collie", "Mastiff", "West highland white terrier", "Shiba", "Rhodesian ridgeback", "Papillon", "Portugisisk vattenhund", "Dalmatiner", "Skotsk terrier", "Blodhund", "Sankt bernhardshund", "Irländsk röd setter", "Svensk vallhund", "Jämthund", "Dansk-svensk gårdshund", "Drever", "Hamiltonstövare", "Hälleforshund", "Norrbottenspets", "Svensk lapphund", "Finsk lapphund", "Schapendoes", "Whippet"];
+
+         // #11
+         cats["Olympiska Sporter"] = ["Badminton", "Basket", "Bordtennis", "Boxning", "Brottning", "Bågskytte", "Cykling", "Fotboll", "Friidrott", "Fäktning", "Golf", "Gymnastik", "Handboll", "Judo", "Kanotsport", "Konstsim", "Landhockey", "Modern femkamp", "Ridsport", "Rodd", "Rugby", "Segling", "Simhopp", "Simning", "Skateboard", "Skytte", "Sportklättring", "Surfing", "Taekwondo", "Tennis", "Triathlon", "Tyngdlyftning", "Vattenpolo", "Volleyboll", "Baseball", "Cricket", "Dragkamp", "Hästpolo", "Karate", "Konst", "Krocket", "Lacrosse", "Pelota", "Racquets", "Real tennis", "Roque", "Softball", "Vattenmotorsport", "Alpin skidåkning", "Backhoppning", "Bob", "Curling", "Freestyle", "Hastighetsåkning på skridskor", "Ishockey", "Konståkning", "Längdskidåkning", "Nordisk kombination", "Rodel", "Short track", "Skeleton", "Skidskytte", "Snowboard"];
+
+         // #12. Vampyr (taltyp)
+         cats["D&D-monster"] = ["Basilisk", "Bergsjätte", "Demon", "Djinn", "Djävulshund", "Drake", "Dubbelgångare", "Luftelementar", "Eldelementar", "Vattenelementar", "Jordelementar", "Ettin", "Gast", "Gelékub", "Gengångare", "Golem", "Groll", "Grotesk", "Grottkrypare", "Gryle", "Grönt slem", "Harpyja", "Hemskebjörn", "Hoppspindel", "Hydra", "Illvätte", "Kimera", "Kobold", "Kokatris", "Landhaj", "Lindorm", "Mantikora", "Medusa", "Minotaur", "Mumie", "Ockragelé", "Otyg", "Raptor", "Rese", "Rostmonster", "Skelett", "Strigel", "Svartalv", "Tarrask", "Troll", "Ugglebjörn", "Umbraklump", "Varulv", "Villobest", "Vålnad", "Vätte", "Zombie", "Ödlefolk"];
+
+         // #13.
+         cats["Tolkienkaraktärer"] = ["Aragorn", "Gandalf", "Frodo", "Sauron", "Galadriel", "Gollum", "Arwen", "Legolas", "Bilbo", "Elrond", "Pippin", "Eowyn", "Gimli", "Sam", "Saruman", "Boromir", "Tom Bombadil", "Merry", "Theoden", "Faramir", "Eomer", "Lavskägge", "Grima", "Denethor", "Radagast", "Glorfindel", "Celeborn", "Thengel", "Hjortrongull", "Honmonstret", "Gubben Gamgee", "Lobelia Säcks-Bagger", "Torin Ekensköld", "Smaug", "Beorn", "Balin", "Ori", "Dwalin", "Fili", "Kili", "Oin", "Gloin", "Dori", "Nori", "Bifur", "Bofur", "Bombur", "Isildur", "Elendil", "Barliman", "Beregond", "Déagol", "Fëanor", "Lúthien", "Beren", "Túrin Turambar", "Fingolfin", "Finrod", "Celebrimbor", "Glaurung", "Manwë"];
+
+         // #14.
+         cats["Serietecknare"] = ["Rune Andréasson",  "Gösta Gummesson", "Einar Lindberg", "Jan Lööf", "Claes Reimerthi", "Jonas Darnell", "Lina Neidestam", "Krister Petersson", "Patrik Norrman", "Johan Wanloo", "Martin Kellerman", "Joakim Pirinen", "Cecilia Torudd", "Oskar Andersson", "Rudolf Petersson", "Elov Persson", "Nils Egerbrandt", "Torvald Gahlin", "Rolf Gohs", "Lars Mortimer", "Ulf Lundkvist", "Charlie Christensen", "Hans Lindahl", "Özcan Eralp", "David Nessle", "Mårten Edman", "Jan-Erik Ander", "Jan Romare", "Torsten Bjarre", "Gunnar Persson", "Bertil Wilhelmsson", "Mikael Grahn", "Lena Ackebo", "Max Andersson", "Simon Stålenhag", "Bertil Almqvist", "Tove Jansson", "Alf Woxnerud", "Tony Cronstam", "Jan Gissberg", "Sven Nordqvist", "Ola Ambjörnsson", "Jens Ahlbom", "Jan-Erik Garland", "Ewert Karlsson", "Lena Furberg", "Gert Lozell", "Ellen Ekman", "Henrik Bromander", "Ivar Trotzig", "Torsten Bergström", "Lars Hillersberg", "Gunnar Krantz"];
+
+         // #15
+         cats["Utrikesministrar"] = ["Lars von Engeström", "Gustaf af Wetterstedt", "Adolf Göran Mörner", "Gustaf Algernon Stierneld", "Albrecht Elof Ihre", "Elias Lagerheim", "Ludvig Manderström", "Carl Wachtmeister", "Baltzar von Platen", "Oscar Björnstjerna", "Carl Fredrik Hochschild", "Albert Ehrensvärd d.ä.", "Gustaf Åkerhielm", "Carl Lewenhaupt", "Ludvig Douglas", "Alfred Lagerheim", "August Gyldenstolpe", "Fredrik Wachtmeister", "Eric Trolle", "Arvid Taube", "Albert Ehrensvärd d.y.", "Knut Agathon Wallenberg", "Arvid Lindman", "Johannes Hellner", "Erik Palmstierna", "Herman Wrangel", "Hjalmar Branting", "Carl Hederstierna", "Erik Marks von Würtemberg", "Östen Undén", "Eliel Löfgren", "Ernst Trygger", "Fredrik Ramel", "Rickard Sandler", "Karl Gustaf Westman", "Christian Günther", "Torsten Nilsson", "Krister Wickman", "Sven Andersson", "Karin Söder", "Hans Blix", "Ola Ullsten", "Lennart Bodström", "Sten Andersson", "Margaretha af Ugglas", "Lena Hjelm-Wallén", "Anna Lindh", "Laila Freivalds", "Jan Eliasson", "Carl Bildt", "Margot Wallström", "Ann Linde", "Tobias Billström", "Maria Malmer Stenergard", "Ebba Busch"];
+
+         // #16
+         cats["Komiker"] = ["Hasse Alfredson", "Tage Danielsson", "Povel Ramel", "Gösta Ekman", "Magnus Härenstam", "Brasse Brännström", "Eva Rydberg", "Robert Gustafsson", "Henrik Schyffert", "Johan Glans", "Babben Larsson", "Jonas Gardell", "Mia Skäringer", "David Batra", "Henrik Dorsin", "Per Andersson", "Messiah Hallberg", "Nour El Refai", "Magnus Betnér", "Kristoffer Appelquist", "Anders Jansson", "Sissela Kyle", "Ulla Skoog", "Suzanne Reuter", "Peter Dalle", "Aron Flam", "Claes Eriksson", "Anders Eriksson", "Knut Agnred", "Jan Rippe", "Per Fritzell", "Jesper Rönndahl", "Jonatan Unge", "Klas Eriksson", "Fredrik Andersson", "Måns Möller", "Liv Strömquist", "Nisse Hallberg", "Felix Herngren", "Måns Herngren", "Jon Skolmen", "Björn Gustafsson", "Kristian Luuk", "Fredrik Lindström", "Andres Lokko", "Martin Luuk", "Tomas Alfredson", "Johan Rheborg", "Christine Meltzer", "Peter Magnusson", "David Hellenius", "Helge Skoog", "Jojje Jönsson", "Adde Malmberg", "Ronny Eriksson", "Thomas Järvheden", "Kringlan Svensson"];
+
+         // #17
+         cats["Världens underverk"] = ["Frihetsgudinnan", "Taj Mahal", "Eiffeltornet", "Golden Gate-bron", "Colosseum", "Kinesiska muren", "Cheopspyramiden", "Angkor Wat", "Machu Picchu", "Lutande tornet i Pisa", "Mount Rushmore", "Empire State Building", "Grand Canyon", "Operahuset i Sydney", "Akropolis", "Kristusstatyn", "Hollywoodskylten", "Niagarafallen", "Sagrada Família", "Stonehenge", "Big Ben", "Lincolnmonumentet", "Fuji", "London Eye", "Peterskyrkan", "Notre-Dame", "Tokyo Tower", "Vasilijkatedralen", "Triumfbågen", "Sfinxen i Giza", "Kilimanjaro", "Förbjudna staden", "Mount Everest", "Sears Tower", "Brooklyn Bridge", "Fontana di Trevi", "Burj Al Arab", "Louvren", "Times Square", "Vita huset", "Buckingham Palace", "Versailles", "Neuschwanstein", "Pompeji", "Edinburgh Castle", "Matterhorn", "CN Tower", "Göta kanal", "Drottningholms slott", "Trolltungan", "Nidarosdomen", "Sveaborg"];
+
+         // #18.
+         cats["Utbildningar"] = ["Företagsekonomi", "Omvårdnad", "Psykologi", "Kommunikation", "Biologi", "Kriminologi", "Engelska", "Datavetenskap", "Statsvetenskap", "Pedagogik", "Nationalekonomi", "Idrottsvetenskap", "Historia", "Grafisk design", "Sociologi", "Maskinteknik", "Elektroteknik", "Humaniora", "Journalistik", "Matematik", "Massmedia", "Musik", "Väg- och vattenbyggnad", "Hotell och turism", "Kemi", "Arkitektur", "Filosofi", "Teater", "Filmvetenskap", "Antropologi", "Kemiteknik", "Miljövetenskap", "Teologi", "Internationella relationer", "Fysik", "Näringslära", "Geologi", "Lingvistik", "Flyg- och rymdteknik", "Juridik", "Medicinsk teknik", "Kognitionsvetenskap", "Medicin", "Fysioterapi", "Farmaci", "Arkeologi", "Etnologi", "Konstvetenskap", "Litteraturvetenskap", "Retorik", "Agronomi", "Veterinärmedicin", "Meteorologi", "Industriell ekonomi", "Teknisk fysik", "Samhällsbyggnad"];
+
+         // #19.
+         cats["Bilmärken"] = ["Ford", "Honda", "BMW", "Subaru", "Hyundai", "Audi", "Jeep", "Porsche", "Dodge", "Ferrari", "Lamborghini", "Maserati", "Bentley", "Chrysler", "Cadillac", "Mazda", "Nissan", "Bugatti", "Buick", "Lexus", "Rolls-Royce", "Acura", "Aston Martin", "Chevrolet", "Kia", "Mercedes-Benz", "Volkswagen", "Volvo", "McLaren", "Mitsubishi", "GMC", "Infiniti", "Peugeot", "Pontiac", "Saab", "Suzuki", "Citroën", "Fiat", "Mini", "Saturn", "Land Rover", "Opel", "Koenigsegg", "Kalmar verkstad", "Jösse", "AMC", "Toyota", "Renault", "Škoda", "Lancia", "Lotus", "Dacia", "Maybach", "Morgan", "Tesla", "Oldsmobile", "Plymouth", "Studebaker", "DeLorian", "Tatra", "VAZ", "Lincoln", "Pagani", "Vauxhall", "Seat", "Cupra"];
+
+         // #20.
+         cats["Stora företag"] = ["Apple", "Nvidia", "Microsoft", "Saudi Aramco", "Amazon", "Alphabet", "Meta", "PetroChina", "Broadcom", "TSMC", "Berkshire Hathaway", "Eli Lilly", "Walmart", "JPMorgan Chase", "Visa", "Oracle", "Mastercard", "ExxonMobil", "UnitedHealth", "Costco", "Netflix", "Home Depot", "Procter & Gamble", "Johnson & Johnson", "Bank of America", "SAP", "Salesforce", "ASML", "AbbVie", "Chevron", "Novo Nordisk", "Coca-Cola", "Wells Fargo", "T-Mobile", "Cisco", "Accenture", "Merck", "ServiceNow", "American Express", "Blackstone", "Thermo Fisher", "Morgan Stanley", "Intuitive Surgical", "AstraZeneca", "Linde", "IBM", "Abbott Labs", "GE", "Pepsi", "Ericsson", "IKEA", "H&M", "ABB", "Atlas Copco"];
+
+         // #21.
+         cats["Myndigheter"] = ["Arbetsförmedlingen", "Försäkringskassan", "Skatteverket", "Polismyndigheten", "Försvarsmakten", "Migrationsverket", "Trafikverket", "Transportstyrelsen", "Pensionsmyndigheten", "Kronofogdemyndigheten", "Centrala studiestödsnämnden", "Socialstyrelsen", "Folkhälsomyndigheten", "Läkemedelsverket", "Inspektionen för vård och omsorg", "Skolverket", "Skolinspektionen", "Universitets- och högskolerådet", "Naturvårdsverket", "SMHI", "Bolagsverket", "Lantmäteriet", "Tullverket", "Kustbevakningen", "Säkerhetspolisen", "Kriminalvården", "Åklagarmyndigheten", "Myndigheten för civilt försvar", "Statistiska centralbyrån", "Konsumentverket", "Konkurrensverket", "Finansinspektionen", "Energimyndigheten", "Strålsäkerhetsmyndigheten", "Havs- och vattenmyndigheten", "Jordbruksverket", "Livsmedelsverket", "Skogsstyrelsen", "Riksarkivet", "Kungliga biblioteket", "Statens kulturråd", "Riksantikvarieämbetet", "Diskrimineringsombudsmannen", "Barnombudsmannen", "Arbetsmiljöverket", "Sveriges riksbank", "Riksrevisionen", "Patent- och registreringsverket", "Post- och telestyrelsen", "Integritetsskyddsmyndigheten", "Polarforskningssekretariatet", "Myndigheten för kulturanalys", "Statens geotekniska institut", "Statens fastighetsverk", "Fortifikationsverket", "Kärnavfallsfonden", "Inspektionen för strategiska produkter", "Mediemyndigheten", "Konstnärsnämnden", "Statens konstråd", "Myndigheten för tillgängliga medier", "Institutet för språk och folkminnen", "Svenska kyrkans överklagandenämnd", "Bokföringsnämnden", "Revisorsinspektionen", "Fastighetsmäklarinspektionen", "Spelinspektionen", "Allmänna reklamationsnämnden", "Nämnden för hemslöjdsfrågor", "Statens historiska museer", "Moderna museet", "Nationalmuseum", "Naturhistoriska riksmuseet", "Statens maritima och transporthistoriska museer", "Statens musikverk", "Myndigheten för familjerätt och föräldraskapsstöd", "Myndigheten för stöd till trossamfund", "Gentekniknämnden", "Statens medicinsk-etiska råd", "Etikprövningsmyndigheten", "Överklagandenämnden för studiestöd", "Överklagandenämnden för högskolan", "Skolväsendets överklagandenämnd", "Lärarnas ansvarsnämnd", "Hälso- och sjukvårdens ansvarsnämnd", "Ansvarsnämnden för biskopar", "Statens ansvarsnämnd", "Valmyndigheten", "Valprövningsnämnden", "Partibidragsnämnden", "Riksdagens ombudsmän", "Säkerhets- och integritetsskyddsnämnden", "Granskningsnämnden för radio och tv", "Fideikommissnämnden", "Krigsförsäkringsnämnden", "Oljekrisnämnden", "Skiljenämnden i vissa trygghetsfrågor", "Notarienämnden"];
+
+         // #22  Censored:  "C", "R" (Keyboard Characters), Go (brädspel)
+         cats["Programspråk"] = ["C++", "Pascal", "Ada", "Fortran", "Python", "Java", "JavaScript", "Lisp", "C#", "SQL", "PHP", "Perl", "BASIC", "MATLAB", "Objective-C", "Rust", "Scratch", "Logo", "COBOL", "Prolog", "Scheme", "Haskell", "TypeScript", "AWK", "Tcl", "Smalltalk", "ALGOL", "APL", "Bash", "Eiffel", "Forth", "ML", "Modula-2", "OCaml", "Kotlin", "Dart", "Erlang", "Stan", "Lua", "Clojure", "HyperTalk", "PostScript", "Simula", "Delphi", "Ruby", "Swift", "Ook!", "Groovy", "Assembler", "Scala"];
+
+         // #23.
+         cats["Ost"] = ["Cheddar", "Brie", "Camembert", "Feta", "Gouda", "Mozzarella", "Asiago", "Keso", "Edamer", "Emmentaler", "Monterey Jack", "Colby", "Cotija", "Burrata", "Fontina", "Gruyère", "Halloumi", "Maasdammer", "Manchego", "Mascarpone", "Parmesan", "Gorgonzola", "Havarti", "Jarlsberg", "Limburger", "Münster", "Neufchâtel", "Paneer", "Provolone", "Ricotta", "Roquefort", "Époisses", "Stilton", "Oaxaca", "Bundz", "Canastra", "Wensleydale", "Bocconcini", "Port Salut", "Appenzeller", "Comté", "Grana Padano", "Chèvre", "Saint Agur", "Danablu", "Mimolette", "Kvarg", "Västerbotten", "Pecorino", "Caerphilly", "Stinking Bishop", "Gamle Ole", "Leipäjuusto"];
+
+         // #24
+         cats["Pasta"] = ["Fusilli", "Rigatoni", "Penne", "Bucatini", "Linguine", "Farfalle", "Fettuccine", "Orecchiette", "Spaghetti", "Maccheroni", "Pappardelle", "Orzo", "Ditalini", "Ziti", "Lasagne", "Tagliatelle", "Capelli d'angelo", "Cavatappi", "Gemelli", "Paccheri", "Ravioli", "Cannelloni", "Manicotti", "Rocchetti", "Radiatori", "Rotelle", "Rotini", "Tortellini", "Vermicelli", "Pastina", "Campanelle", "Riccioli", "Lumache", "Strozzapreti", "Calamarata", "Casarecce", "Croxetti", "Fregola", "Busiate", "Pici", "Mafalde", "Conchiglioni", "Cascatelli", "Trofie", "Bigoli", "Pizzoccheri", "Casoncelli", "Agnolotti", "Cappelletti", "Mezzelune", "Tortelloni", "Garganelli", "Malloreddus", "Culurgiones", "Lorighittas", "Cavatelli", "Strascinati", "Scialatielli", "Caramelle", "Quadrucci"];
+
+         // #25. Censored: "Kvicksilver" (grundämnen) "Storm" (Väder) Tor (Skarsgårdfilmer)
+         cats["Marvelkaraktärer"] = ["Järnmannen", "Spindelmannen", "Hulken", "Kapten Amerika", "Svarta änkan", "Hökögat", "Nick Fury", "Röda häxan", "Vision", "Myr-mannen", "Getingen", "Svarta pantern", "Doktor Strange", "Månriddaren", "Gambit", "Odjuret", "Våghalsen", "Kolossen", "Flamman", "Professor X", "Mr. Fantastic", "Tinget", "Osynliga kvinnan", "Silversurfaren", "Cyklop", "Marvel Girl", "Ängeln", "Ismannen", "Järven", "Nattkryparen", "Kitty Pryde", "Rogue", "Cable", "Banshee", "Havok", "Psylocke", "Straffaren", "Spökryttaren", "Luke Cage", "Järnnäven", "Namor", "Conan", "Howard Ankan", "Loke", "Doktor Doom", "Magneto", "Gröne Trollet", "Doktor Bläckfisk", "Venom", "Kungpinne", "Galactus", "Thanos", "Röda Skallen", "Juggernaut", "Sabeltand", "Mystique"];
+
+         // #26.  Censored:  Genesis (Car Brand).  Nirvana (Fallacy), Chicago (Musical)
+         cats["Rockband"] = ["The Beatles", "Eagles", "The Rolling Stones", "The Who", "Led Zeppelin", "Pink Floyd", "AC/DC", "Foo Fighters", "Metallica", "Queen", "Guns N' Roses", "Aerosmith", "U2", "REM", "Black Sabbath", "Pearl Jam", "Fleetwood Mac", "The Doors", "Bon Jovi", "Iron Maiden", "Van Halen", "Ramones", "Kiss", "ZZ Top", "Deep Purple", "Creedence Clearwater Revival", "Mötley Crüe", "Journey", "Radiohead", "Lynyrd Skynyrd", "Def Leppard", "Rush", "The Beach Boys", "The Allman Brothers", "Grateful Dead", "The Police", "The Clash", "Soundgarden", "Talking Heads", "The Cure", "Steely Dan", "Steve Miller Band", "The Jimi Hendrix Experience", "Coldplay", "Motörhead", "Thin Lizzy", "Toto", "Boston", "Dire Straits", "Green Day", "Blink-182", "System of a Down", "Slayer", "Megadeth", "Anthrax", "Pantera", "Slipknot", "Rammstein", "Europe", "Ghost", "Sabaton", "In Flames", "Backyard Babies", "The Hellacopters", "Whitesnake"];
+
+         // #27.  Censored: Falcon (MCU Charachter), Cardinal (Number), Loon (Google Thing), Swift (Programming Language), Finch (Tom Hanks Movie)
+         cats["Fåglar"] = ["Rödhake", "Duva", "Härmtrast", "Koltrast", "Steglits", "Hackspett", "Gröngöling", "Talgoxe", "Kolibri", "Blåmes", "Gärdsmyg", "Skata", "And", "Pipare", "Gås", "Svan", "Vaktel", "Kalkon", "Ripa", "Höna", "Flamingo", "Tuppgök", "Gök", "Hök", "Trana", "Beckasin", "Lunnefågel", "Pingvin", "Tärna", "Albatross", "Stork", "Havssula", "Skarv", "Kondor", "Gam", "Pelikan", "Häger", "Ibis", "Fiskgjuse", "Örn", "Uggla", "Kungsfiskare", "Bofink", "Gråsparv", "Orre", "Korp", "Råka", "Ormvråk", "Fiskmås", "Berguv", "Sädesärla", "Kaja", "Kråka", "Domherre", "Sidensvans", "Stare"];
+
+         // #28.  Censored: Thor (comic), Dune 2 (sequel), Mamma Mia (Musikal), Dominion (brädspel)
+         cats["Stellan Skarsgårdfilmer"] = ["Den enfaldige mördaren", "P & B", "Åke och hans värld", "Falsk som vatten", "Ormens väg på hälleberget", "Jim och piraterna Blom", "Hip hip hurra!", "Vargens tid", "Täcknamn Coq Rouge", "Kvinnorna på taket", "God afton, Herr Wallenberg", "Oxen", "Den demokratiske terroristen", "Kådisbellan", "Sista dansen", "Jönssonligans största kupp", "Hundarna i Riga", "Glasblåsarns barn", "Tempelriddaren", "Riket vid vägens slut", "Metropia", "Borg", "Gordon & Paddy", "Apstjärnan", "Insomnia", "Breaking the Waves", "Kjærlighetens kjøtere", "Dancer in the Dark", "Aberdeen", "Taking Sides", "Dogville", "Goya's Ghosts", "En ganske snill mann", "Kongen av Bastøy", "Melancholia", "Nymphomaniac", "Kraftidioten", "Hector and the Search for Happiness", "Our Kind of Traitor", "Return to Montauk", "The Man Who Killed Don Quixote", "Ut og stjäla hästar", "The Painted Bird", "Håp", "Sentimental Value", "The Unbearable Lightness of Being", "The Hunt for Red October", "Wind", "Good Will Hunting", "Amistad", "Savior", "Ronin", "Deep Blue Sea", "Timecode", "Kiss Kiss (Bang Bang)", "The Glass House", "City of Ghosts", "Exorcisten Begynnelsen", "King Arthur", "Beowulf & Grendel", "Dead Man's Chest", "At World's End", "Angels & Demons", "Frankie & Alice", "The Girl with the Dragon Tattoo", "The Avengers", "The Railway Man", "Cinderella", "Dune"];
+
+         // #29 (Censored: Bilbo (Tolkienkaraktär)
+         cats["Romaner"] = ["Den store Gatsby", "Dödssynden", "Räddaren i nöden", "Ulysses", "Mrs Dalloway", "Jane Eyre", "Moment 22", "Flugornas herre", "En färd till Indien", "Huckleberry Finns äventyr", "Svindlande höjder", "Du sköna nya värld", "Lolita", "Anna Karenina", "Don Quijote", "Vredens druvor", "På drift", "Unga kvinnor", "David Copperfield", "Skriet från vildmarken", "Fåfängans marknad", "Hundra år av ensamhet", "Den eldröda bokstaven", "Middlemarch", "Robinson Crusoe", "Den osynlige mannen", "Och solen har sin gång", "Gullivers resor", "Älskade", "Madame Bovary", "Processen", "Oskuldens tid", "Midnattsbarnen", "Dracula", "Alice i Underlandet", "Skattkammarön", "Stolthet och fördom", "Moby Dick", "Kristens resa", "En julsaga", "En berättelse om två städer", "Lysande utsikter", "Frankenstein", "Oliver Twist", "Onkel Toms stuga", "Brott och straff", "1984", "Möss och människor", "Främlingen", "Greven av Monte Cristo", "Krig och fred", "Dorian Grays porträtt", "Mästaren och Margarita", "Doktor Glas", "Utvandrarna", "Kallocain"];
+
+         // #30.
+         cats["Träd"] = ["Ek", "Björk", "Tall", "Gran", "Bok", "Lönn", "Ask", "Alm", "Asp", "Al", "Lind", "Rönn", "Sälg", "Pil", "Poppel", "Avenbok", "Oxel", "Lärk", "Ädelgran", "Idegran", "Kastanj", "Valnöt", "Hassel", "Hägg", "Körsbär", "Päron", "Plommon", "Magnolia", "Platan", "Ceder", "Cypress", "Douglasgran", "Pinje", "Eukalyptus", "Balsa", "Mahogny", "Teak", "Ebenholts", "Sandel", "Baobab", "Sekvoja", "Ginkgo", "Hickory", "Hemlock", "Akacia", "Mimosa", "Oliv", "Fikon", "Mandel", "Pistage", "Pekannöt", "Paranöt", "Kakao", "Kokospalm", "Dadelpalm", "Oljepalm", "Fläder", "Vildapel", "En", "Hagtorn"];
+
+         // #31.
+         cats["Argumentationsfel"] = ["Ad hominem", "Anekdotisk bevisföring", "Argumentum ad populum", "Sluttande planet", "Falsk analogi", "Falsk dikotomi", "Förhastad generalisering", "Halmgubbe", "Ingen riktig skotte", "Russinplockning", "Omvänd bevisbörda", "Post hoc ergo propter hoc", "Vädjan till auktoritet", "Vädjan till naturen", "Vädjan till tradition", "Prevalensfel", "Non sequitur", "Epistemiskt felslut", "Soritesparadoxen", "Dubbelräkning", "Motteborg", "Homunculus", "Lump of labor-felslut", "McNamara-felslutet", "Hallandsåsproblemet", "Cirkelresonemang", "Sinnesprojektionsfelslut", "Moralistiskt felslut", "Spelarens felslut", "De förgrenade stigarnas trädgård", "Argumentum ad lapidem", "Villospår", "Ordklyveri", "Kronologiskt snobberi", "Genetiskt felslut", "Relativt umbärande", "Tu quoque", "Prickskytten i Texas", "Induktivt felslut", "Särbehandling", "Åklagarens felslut", "Bevis genom påstående", "Flytta målstolparna", "Ludiskt felslut", "Intentionalitetsfelslut", "Strategisk tvetydighet", "Historiskt felslut", "Falsk ekvivalens", "Etymologiskt felslut", "Bekräftelsebias", "Överlevnadsbias", "Vädjan till okunskap", "Halo-effekten", "Dunning-Kruger"];
+
+         // #32.
+         cats["Googleprodukter"] = ["Search", "Android", "Calendar", "Chrome", "Drive", "Gmail", "Earth", "Maps", "Meet", "Translate", "Classroom", "Alerts", "Assistant", "Gemini", "Books", "Flights", "Images", "Shopping", "Lens", "News", "Patents", "Scholar", "YouTube", "Ads", "AdMob", "Ad Manager", "Nest", "Blogger", "FeedBurner", "Chat", "Fonts", "Groups", "Voice", "Charts", "Docs", "Sheets", "Slides", "Drawings", "Forms", "Sites", "Keep", "Analytics", "Street View", "Santa Tracker", "Ngram Viewer", "TensorFlow", "Trends", "Workspace", "App Engine", "Photos", "Play", "Wallet", "Contacts", "Tasks", "One", "Finance"];
+
+         // #33.
+         cats["Ädelstenar"] = ["Smaragd", "Safir", "Diamant", "Ametist", "Opal", "Akvamarin", "Topas", "Citrin", "Pärla", "Peridot", "Tanzanit", "Granat", "Alexandrit", "Turmalin", "Morganit", "Agat", "Månsten", "Turkos", "Lapis lazuli", "Rosa safir", "Röd korall", "Benitoit", "Beryll", "Jade", "Jaspis", "Spinell", "Tsavorit", "Rökkvarts", "Korund", "Karneol", "Fluorit", "Svart onyx", "Rosenkvarts", "Malakit", "Tigeröga", "Apatit", "Krysokolla", "Amazonit", "Krysopras", "Hematit", "Howlit", "Iolit", "Kyanit", "Lepidolit", "Moldavit", "Jadeit", "Bärnsten", "Pyrit", "Rubin", "Zirkon", "Bixbit", "Diopsid", "Padparadscha"];
+
+         // #34.
+         cats["Bibelns böcker"] = ["Första Moseboken", "Andra Moseboken", "Tredje Moseboken", "Fjärde Moseboken", "Femte Moseboken", "Josua", "Domarboken", "Rut", "Samuelsböckerna", "Kungaböckerna", "Krönikeböckerna", "Esra", "Nehemja", "Tobit", "Judit", "Ester", "Mackabeerböckerna", "Job", "Psaltaren", "Ordspråksboken", "Predikaren", "Höga visan", "Salomos vishet", "Jesus Syraks vishet", "Jesaja", "Jeremia", "Klagovisorna", "Baruk", "Hesekiel", "Daniel", "Hosea", "Joel", "Amos", "Obadja", "Jona", "Mika", "Nahum", "Habackuk", "Sefanja", "Haggaj", "Sakarja", "Malaki", "Matteus", "Markus", "Lukas", "Johannes", "Apostlagärningarna", "Romarbrevet", "Korinthierbreven", "Galaterbrevet", "Efesierbrevet", "Filipperbrevet", "Kolosserbrevet", "Thessalonikerbreven", "Timotheosbreven", "Titusbrevet", "Filemonbrevet", "Hebreerbrevet", "Jakobsbrevet", "Petrusbreven", "Johannesbreven", "Judasbrevet", "Uppenbarelseboken"];
+
+         // #35.
+         cats["Beatleslåtar"] = ["Blackbird", "Love Me Do", "Back in the USSR", "Across the Universe", "Yellow Submarine", "Nowhere Man", "And I Love Her", "Dear Prudence", "With a Little Help From My Friends", "Sgt. Pepper's Lonely Hearts Club Band", "I've Just Seen a Face", "Taxman", "Helter Skelter", "Got to Get You Into My Life", "All My Loving", "Drive My Car", "Get Back", "Paperback Writer", "Eight Days a Week", "Penny Lane", "You've Got to Hide Your Love Away", "We Can Work It Out", "Can't Buy Me Love", "Here Comes the Sun", "Happiness is a Warm Gun", "Eleanor Rigby", "All You Need Is Love", "Please Please Me", "Lucy in the Sky With Diamonds", "Tomorrow Never Knows", "Ticket to Ride", "I Saw Her Standing There", "Help!", "Revolution", "Norwegian Wood", "A Hard Day's Night", "While My Guitar Gently Weeps", "Come Together", "Let It Be", "Hey Jude", "Something", "In My Life", "Yesterday", "Strawberry Fields Forever", "I Want to Hold Your Hand", "A Day in the Life", "Day Tripper", "Hello, Goodbye", "Lady Madonna", "I Feel Fine", "From Me to You", "Michelle", "Girl", "The Fool on the Hill", "Magical Mystery Tour"];
+
+         // #36.  Censored:  Penciliin (Invention), Bamboo (Almost a Tree), Zombie (D&D Monster), Mimosa (träd)
+         cats["Cocktails"] = ["Old Fashioned", "Negroni", "Daiquiri", "Martini", "Margarita", "Whiskey Sour", "Manhattan", "Aperol Spritz", "Mojito", "Bloody Mary", "Gimlet", "Moscow Mule", "Dark and Stormy", "Corpse Reviver", "Clover Club", "Boulevardier", "Mai Tai", "Sazerac", "French 75", "Paloma", "Pisco Sour", "Vieux Carré", "Americano", "Amaretto Sour", "Gin Fizz", "Bramble", "Brandy Crusta", "Bellini", "Piña Colada", "Sidecar", "Aviation", "Irish Coffee", "Last Word", "Tom Collins", "Caipirinha", "Hanky Panky", "Cosmopolitan", "El Diablo", "White Lady", "Gin Gin Mule", "Long Island Iced Tea", "Jungle Bird", "Painkiller", "Fitzgerald", "Old Cuban", "Bee's Knees", "Paper Plane", "Naked & Famous", "Screwdriver", "Kamikaze", "Mint Julep", "Black Russian", "Cuba Libre", "Tequila Sunrise", "Sex on the Beach", "Vesper"];
+
+         // #37.  Censored: Lotus (Car Brand)
+         cats["Blommor"] = ["Smörblomma", "Kamelia", "Ringblomma", "Blåklocka", "Viol", "Krysantemum", "Edelweiss", "Gullviva", "Orkidé", "Dahlia", "Ros", "Fingerborgsblomma", "Hibiskus", "Lavendel", "Papegojblomma", "Jasmin", "Syren", "Riddarsporre", "Pensé", "Trillingblomma", "Pion", "Tusensköna", "Azalea", "Vintergröna", "Treblad", "Prydnadslök", "Petunia", "Rododendron", "Flox", "Indiankrasse", "Solros", "Brudslöja", "Aster", "Ljung", "Renfana", "Nejlika", "Tigerlilja", "Pelargon", "Amaryllis", "Lilja", "Röllika", "Kalla", "Iris", "Frangipani", "Maskros", "Påsklilja", "Tulpan", "Hyacint", "Vitsippa", "Blåsippa", "Liljekonvalj", "Förgätmigej", "Vallmo", "Lupin", "Prästkrage", "Snödroppe"];
+
+         // #38
+         cats["Tyger"] = ["Brokad", "Säckväv", "Kambrik", "Ostduk", "Chenille", "Chiffong", "Chintz", "Manchester", "Crêpe", "Damast", "Denim", "Filt", "Nätväv", "Flanell", "Gabardin", "Gasväv", "Georgette", "Gingham", "Gore-Tex", "Grosgrain", "Hampa", "Fiskbenstwill", "Jersey", "Spets", "Lamé", "Läder", "Linne", "Loden", "Mackinaw", "Mollskinn", "Muslin", "Oljeskinn", "Organza", "Konstläder", "Polyester", "Poplin", "Viskos", "Segelduk", "Seersucker", "Sars", "Siden", "Elastan", "Taft", "Frotté", "Tyll", "Tweed", "Kypert", "Velour", "Sammet", "Bävernylon", "Vadmal", "Kretong", "Kamlott"];
+
+         // #39  Censored: "V" (Keyboard Character)
+         cats["Scifiserier"] = ["Quantum Leap", "Babylon 5", "Futurama", "Counterpart", "Orphan Black", "The Twilight Zone", "Firefly", "Fringe", "The Expanse", "Black Mirror", "Stranger Things", "Westworld", "Lost", "Star Trek", "Arkiv X", "Doctor Who", "Battlestar Galactica", "Farscape", "Rick and Morty", "The 100", "Fången", "Red Dwarf", "The Six Million Dollar Man", "Better Off Ted", "Dollhouse", "Tredje klotet från solen", "Knight Rider", "Lost in Space", "Buck Rogers in the 25th Century", "Stargate SG-1", "Jetsons", "Mork & Mindy", "Alf", "Foundation", "The Last of Us", "Man in the High Castle", "The Mandalorian", "The Outer Limits", "Torchwood", "Sense8", "Eureka", "Månbas Alpha", "Äkta människor", "Tillbaka till Vintergatan", "Kenny Starfighter", "Trefotingarna", "Sliders", "Alice in Borderland",  "Liftarens guide till galaxen", "Dark", "Andor", "Fallout", "Lexx"];
+
+         // #40  Censored: "C", "D", "R", "S" (Programming Language), "V" (Scifi show), "I" (preppositioner)
+         cats["Tangenter"] = ["A", "B", "E", "F", "G", "H", "J", "K", "L", "M", "N", "O", "P", "Q", "T", "U", "W", "X", "Y", "Z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "`", "-", "=", "ESC", "TAB", "SHIFT", "CTRL", "ALT", "[", "]", "\\", ";", "'", ".", "/", "ENTER", "DEL", "INS", "#", "&", "{", "}"];
+
+         // #41 "Storm" (Marvelkaraktärer)
+         cats["Väder"] = ["Bris", "Molnigt", "Duggregn", "Uppehåll", "Dimma", "Snöby", "Frost", "Kuling", "Byigt", "Dis", "Hagel", "Hetta", "Orkan", "Isigt", "Blixt", "Kvavt", "Monsun", "Mulet", "Regn", "Regnbåge", "Snöblandat regn", "Snö", "Slask", "Smog", "Vindstöt", "Tornado", "Tyfon", "Blåsigt", "Varmt", "Snöyra", "Soligt", "Torrt", "Klart", "Snöstorm", "Värmebölja", "Skyfall", "Svalt", "Kyligt", "Halvklart", "Regnskur", "Halka", "Töväder", "Köldknäpp", "Norrsken", "Rimfrost", "Stiltje", "Underkylt regn", "Åska", "Högtryck", "Lågtryck", "Torka"];
+
+         // #42
+         cats["Uppfinningar"] = ["Glödlampan", "Elektriciteten", "Internet", "Förbränningsmotorn", "Ångmaskinen", "Kompassen", "Tryckpressen", "Kruttet", "Televisionen", "Telefonen", "Flygplanet", "Fallskärmen", "Mikrovågsugnen", "Radion", "Hjulet", "Datorn", "Harpunen", "Pil och båge", "Synålen", "Skor", "Murbruk", "Rep", "Keramik", "Skivat bröd", "Jäsning", "Vattenledningar", "Offentlig sanitet", "Armborstet", "Valuta", "Åskledare", "Katapult", "Papper", "Dubbel bokföring", "Tandborste", "Teleskop", "Bomullsrensningsmaskin", "Konservering", "Konstgödsel", "Pastörisering", "Rostfritt stål", "Kol-14-metoden", "GPS", "Mobiltelefon", "Sökmotor", "Bitcoin", "mRNA-vaccin", "Dynamit", "Skiftnyckel", "Blixtlåset", "Trepunktsbältet", "Pacemaker", "Kullagret", "Säkerhetständstickan", "Celsius-skalan", "Datormus", "Separatorn", "Kylskåpet", "Fyren"];
+
+         // #43
+         // cats["45"] = [ "vyf-en-veertig", "خمسة وأربعون", "পঁয়তাল্লিশ", "quaranta-cinc", "四十五", "čtyřicet pět", "femogfyrre", "vijfenveertig", "kvardek kvin", "apatnapu't lima", "neljäkymmentäviisi", "quarante-cinq", "fünfundvierzig", "σαράντα πέντε", "ארבעים וחמש", "पैंतालीस", "negyvenöt", "fjörutíu og fimm", "empat puluh lima", "daichead a cúig", "quarantacinque", "四十五", "마흔다섯", "quadraginta quinque", "četrdesmit pieci", "keturiasdešimt penki", "empat puluh lima", "ħamsa u erbgħin", "førtifem", "چهل و پنج", "czterdzieści pięć", "quarenta e cinco", "patruzeci și cinci", "сорок пять", "dà fhichead 's a còig", "štyridsaťpäť", "petinštirideset", "cuarenta y cinco", "arobaini na tano", "fyrtiofem", "สี่สิบห้า", "kırk beş", "сорок п'ять", "bốn mươi lăm", "pedwar deg pump" ];
+
+         // #43 (Replacement).  Censored: Les Miserables (Novel), Chicago (Rock Band), Mamma Mia (Stellan Skarsgård)
+         cats["Musikaler"] = ["Hamilton", "Hadestown", "Lejonkungen", "Wicked", "Spelman på taket", "The Book of Mormon", "The Sound of Music", "Fantomen på operan", "Annie", "Grease", "Hairspray", "Into the Woods", "Little Shop of Horrors", "Mary Poppins", "My Fair Lady", "Cats", "Aladdin", "Jersey Boys", "Skönheten och odjuret", "Miss Saigon", "Kinky Boots", "The Producers", "Rent", "Dear Evan Hansen", "Cabaret", "Spider-Man: Turn Off the Dark", "Starlight Express", "Spamalot", "Jesus Christ Superstar", "In the Heights", "West Side Story", "Avenue Q", "Music Man", "Guys and Dolls", "Six", "Moulin Rouge", "Mean Girls", "Oklahoma!", "Sweeney Todd", "Mannen från La Mancha", "Oliver!", "Chess", "South Pacific", "Kungen och jag", "Kristina från Duvemåla", "Evita", "Så som i himmelen", "Dirty Dancing", "Rocky Horror Show", "Singin' in the Rain", "Tolvskillingsoperan", "Anastasia"];
+
+         // #44.  Censored: Public Health (College Major)
+         cats["Medicinska specialiteter"] = ["Kirurgi", "Internmedicin", "Pediatrik", "Akutsjukvård", "Anestesiologi", "Neurologi", "Allmänmedicin", "Obstetrik", "Gynekologi", "Psykiatri", "Patologi", "Oftalmologi", "Immunologi", "Dermatologi", "Urologi", "Kardiologi", "Radiologi", "Ortopedi", "Gastroenterologi", "Onkologi", "Reumatologi", "Nefrologi", "Hematologi", "Sömnmedicin", "Lungmedicin", "Endokrinologi", "Rättsmedicin", "Geriatrik", "Infektionsmedicin", "Klinisk genetik", "Otorhinolaryngologi", "Plastikkirurgi", "Idrottsmedicin", "Thoraxkirurgi", "Toxikologi", "Nuklearmedicin", "Preventivmedicin", "Rehabiliteringsmedicin", "Traumakirurgi", "Kärlkirurgi", "Neonatologi", "Barnintensivvård", "Neurokirurgi", "Handkirurgi", "Allergologi", "Klinisk fysiologi", "Klinisk kemi", "Klinisk mikrobiologi", "Arbets- och miljömedicin", "Barn- och ungdomspsykiatri"];
+
+         // #45
+         cats["Brott"] = ["Mord", "Dråp", "Vållande till annans död", "Misshandel", "Människorov", "Olaga frihetsberövande", "Olaga tvång", "Olaga hot", "Hemfridsbrott", "Ofredande", "Olaga förföljelse", "Koppleri", "Förtal", "Förolämpning", "Stöld", "Ringa stöld", "Rån", "Egenmäktigt förfarande", "Bedrägeri", "Utpressning", "Ocker", "Häleri", "Förskingring", "Trolöshet mot huvudman", "Mutbrott", "Penningtvätt", "Skattebrott", "Bokföringsbrott", "Skadegörelse", "Mordbrand", "Allmänfarlig ödeläggelse", "Sabotage", "Kapning", "Urkundsförfalskning", "Penningförfalskning", "Mened", "Falsk tillvitelse", "Falskt larm", "Upplopp", "Hets mot folkgrupp", "Spioneri", "Landsförräderi", "Våld mot tjänsteman", "Våldsamt motstånd", "Skyddande av brottsling", "Övergrepp i rättssak", "Rattfylleri", "Vårdslöshet i trafik", "Narkotikabrott", "Smuggling", "Vapenbrott", "Dataintrång", "Djurplågeri", "Tjuvjakt", "Tjuvfiske", "Olovlig körning", "Smitning", "Oredligt förfarande", "Myteri", "Sjöröveri", "Olovligt brukande", "Förargelseväckande beteende", "Olaga intrång", "Brukande av falsk urkund"];
+
+         // #46
+         cats["Poeter"] = ["Robert Frost", "E. E. Cummings", "T. S. Eliot", "Dante Alighieri", "Homeros", "Maya Angelou", "Emily Dickinson", "Walt Whitman", "Edgar Allan Poe", "William Shakespeare", "Sylvia Plath", "Pablo Neruda", "Langston Hughes", "William Blake", "William Wordsworth", "John Keats", "William Butler Yeats", "Elizabeth Barrett Browning", "Rudyard Kipling", "Oscar Wilde", "Henry Longfellow", "John Milton", "Sapfo", "Lord Byron", "Percy Shelley", "Alfred Tennyson", "Ralph Waldo Emerson", "W. H. Auden", "Robert Burns", "Allen Ginsberg", "Philip Larkin", "Khalil Gibran", "Rainer Maria Rilke", "Dorothy Parker", "Geoffrey Chaucer", "Vergilius", "John Donne", "Alexander Pope", "Samuel Coleridge", "Robert Browning", "Ezra Pound", "Thomas Hardy", "Karin Boye", "Tomas Tranströmer", "Edith Södergran", "Nils Ferlin", "Gustaf Fröding", "Dan Andersson", "Carl Michael Bellman", "Bruno K. Öijer", "Charles Baudelaire", "Johann Wolfgang von Goethe", "Federico García Lorca", "Arthur Rimbaud", "Anna Achmatova", "Wisława Szymborska"];
+
+         // #47
+         cats["Brädspel"] = ["Schack", "Monopol", "Fia med knuff", "Risk", "Settlers of Catan", "Carcassonne", "Alfapet", "Trivial Pursuit", "Cluedo", "Kalaha", "Backgammon", "Mahjong", "Yatzy", "Uno", "Twister", "Ticket to Ride", "Puerto Rico", "Exploding Kittens", "Pictionary", "Charader", "Mastermind", "Sänka skepp", "Fyra i rad", "Othello", "Dam", "Kinaschack", "Labyrint", "Den försvunna diamanten", "Drakborgen", "Talisman", "Stratego", "Jenga", "Arkham Horror", "Geni", "Tjuv och polis", "Bamses honungsjakt", "Bondespelet", "Memory", "Plockepinn", "Kasta gris", "Magic the gathering", "Azul", "Codenames", "Dixit", "Terraforming Mars", "Cards Against Humanity", "RoboRally", "Skip-bo", "Finans", "Runebound", "Rummikub", "Alias"];
+
+         // #48
+         cats["Svenska örlogsfartyg"] = ["Vasa", "Kronan", "Svärdet", "Äpplet", "Riksäpplet", "Solen", "Nyckeln", "Mars Makalös", "Stora Kraveln", "Sankt Erik", "Sverige", "Drottning Victoria", "Gustaf V", "Svea", "Göta", "Thule", "Oden", "Niord", "Dristigheten", "Äran", "Wrangel", "Ulven", "Tapperheten", "Manligheten", "Oscar II", "Gotland", "Fylgia", "Tre Kronor", "Göta Lejon", "Clas Fleming", "Älvsnabben", "Carlskrona", "Belos", "Visby", "Helsingborg", "Härnösand", "Nyköping", "Karlstad", "Stockholm", "Malmö", "Göteborg", "Gävle", "Kalmar", "Sundsvall", "Halland", "Småland", "Östergötland", "Södermanland", "Hälsingland", "Uppland", "Orion", "Artemis", "Gladan", "Najaden", "Jarramas", "af Chapman"];
+
+         // #49
+         cats["Maträtter"] = ["Köttbullar", "Ärtsoppa", "Janssons frestelse", "Palt", "Kroppkakor", "Surströmming", "Kalops", "Raggmunk", "Smörgåstårta", "Pyttipanna", "Biff Rydberg", "Wallenbergare", "Flygande Jacob", "Kåldolmar", "Kålpudding", "Falukorv", "Isterband", "Blodpudding", "Pölsa", "Lapskojs", "Sjömansbiff", "Dillkött", "Pepparrotskött", "Fiskgratäng", "Gravad lax", "Inlagd sill", "Gubbröra", "Toast Skagen", "Räksmörgås", "Tacos", "Pizza", "Hamburgare", "Kebabrulle", "Sushi", "Risotto", "Gulasch", "Moussaka", "Chili con carne", "Fiskpinnar", "Pannbiff", "Köttfärslimpa", "Köttfärssås", "Rotmos och fläsklägg", "Köttsoppa", "Stekt strömming", "Lutfiskpudding", "Korv stroganoff", "Plankstek", "Dubbel special", "Räksallad", "Fläskpannkaka", "Panerad rödspätta", "Fiskbullar", "Kassler med ananas", "Nasi goreng"];
+
+         // #50
+         cats["Fiskar"] = ["Gädda", "Abborre", "Torsk", "Lax", "Makrill", "Rödspätta", "Gös", "Öring", "Röding", "Harr", "Sik", "Braxen", "Mört", "Sutare", "Karp", "Ål", "Lake", "Kolja", "Sej", "Vitling", "Långa", "Hälleflundra", "Piggvar", "Sjötunga", "Tonfisk", "Svärdfisk", "Marlin", "Vithaj", "Hammarhaj", "Valhaj", "Rocka", "Manta", "Muräna", "Sjöhäst", "Blåsfisk", "Clownfisk", "Piraya", "Stör", "Flundra", "Ansjovis", "Sardin", "Ruda", "Id", "Sarv", "Löja", "Nors", "Skarpsill", "Kummel", "Horngädda", "Stenbit", "Marulk", "Guldfisk", "Guppy", "Lubbe", "Snorgärs", "Pigghaj", "Knorrhane"];
+	 
+
+
+            // Functions
+
+            function resetGame() {
+              localStorage.clear();
+              location.reload();
+            }
+
+            function deselect() {
+              if (selected != 0) {
+                selected.style = "";
+                selected = 0;
+                document.getElementById("deselect").disabled = true;
+              }
+            }
+
+            function stringToLightColor(str) {
+              let hash = 0;
+              for (let i = 0; i < str.length; i++) {
+                hash = str.charCodeAt(i) + ((hash << 5) - hash);
+              }
+
+              const h = Math.abs(hash) % 360;
+              const s = 70;
+              const l = 80 + (Math.abs(hash) % 10);
+
+              const lDev = l / 100;
+              const a = (s * Math.min(lDev, 1 - lDev)) / 100;
+
+              const f = (n) => {
+                const k = (n + h / 30) % 12;
+                const color = lDev - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, "0");
+              };
+
+              return `#${f(0)}${f(8)}${f(4)}`;
+            }
+
+            function getRandomHexColor() {
+              return '#' + Math.floor(Math.random() * 16777215).toString(16);
+            }
+
+            function finishCategory(b) {
+              b.innerHTML  =  '<b>' + b.category + '</b>';
+              b.disabled = true;
+              b.style.background= stringToLightColor(b.category);
+            }
+
+            function checkCategories() {
+              const wordDict = new Map();
+
+              // Reduce categories to M
+              while (Object.keys(cats).length > M) {
+                const keys = Object.keys(cats);
+                const randIndex = Math.floor(Math.random() * keys.length);
+                delete cats[keys[randIndex]];
+              }
+
+              // Go through the categorys and add M entries
+              for (const [key, value] of Object.entries(cats)) {
+                if (value.length < M) {
+                  alert(`Entry for ${key} has length ${value.length}`);
+                  throw new Error("Game exited. Lack of words in category.");
+                }
+
+                for (let i = 0; i < M; i++) {
+                  // Randomize a value until it is unused
+                  let randIndex = 0;
+                  do {
+                    randIndex = Math.floor(Math.random() * value.length);
+                  } while (wordDict.has(value[randIndex]));
+
+                  wordlist.push([value[randIndex], key]);
+                  wordDict.set(value[randIndex], true);
+                }
+              }
+            }
+
+            function shuffleArray(array) {
+              for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+              }
+            }
+
+            function saveState() {
+                localStorage.clear();
+
+                localStorage.setItem('M', M);
+                localStorage.setItem('score', score + '');
+                localStorage.setItem('mistakes', mistakes + '');
+
+                var t = document.getElementById('the_table');
+                for (let i = 0; i < t.rows.length; i++) {
+                  let row = t.rows[i];
+                  for (let j = 0; j < row.cells.length; j++) {
+                    let cell = row.cells[j];
+                    let button = cell.firstChild;
+                    localStorage.setItem(`${i}_${j}_category`, button.category);
+                    localStorage.setItem(`${i}_${j}_cluster`, JSON.stringify(button.cluster));
+                    localStorage.setItem(`${i}_${j}_innerHTML`, button.innerHTML);
+                    localStorage.setItem(`${i}_${j}_title`, button.title);
+                  }
+                }
+
+            }
+
+            function putWordsInBoard() {
+              shuffleArray(wordlist);
+              var currentWordIndex = 0;
+              var table = document.getElementById("the_table");
+              for (let i = 0, row; row = table.rows[i]; i++) {
+                for (let j = 0, col; col = row.cells[j]; j++) {
+                  var button = col.firstElementChild;
+                  // button.pos = currentWordIndex;
+                  button.textContent = wordlist[currentWordIndex][0];
+                  button.category = wordlist[currentWordIndex][1];
+                  button.cluster = [button.textContent];
+                  currentWordIndex += 1;
+                }
+              }
+            }
+
+            function startFireworks() {
+              const canvas = document.getElementById('fireworks');
+              const ctx = canvas.getContext('2d');
+              let w, h;
+              let particles = [];
+              let fireworks = [];
+
+              function resize() {
+                w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+              }
+              window.addEventListener('resize', resize);
+              resize();
+
+              class Firework {
+                constructor() {
+                    this.x = Math.random() * w;
+                    this.y = h;
+                    this.tx = Math.random() * w;
+                    this.ty = Math.random() * (h / 2);
+                    this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                    this.speed = 2 + Math.random() * 2;
+                    this.angle = Math.atan2(this.ty - this.y, this.tx - this.x);
+                    this.vx = Math.cos(this.angle) * this.speed;
+                    this.vy = Math.sin(this.angle) * this.speed;
+                    this.exploded = false;
+                }
+
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if (this.vy < 0 && this.y < this.ty) {
+                        this.explode();
+                    } else if (this.vy > 0 && this.y > this.ty) { // Should technically not happen with simple upward movement
+                         this.explode();
+                    }
+                }
+
+                explode() {
+                    this.exploded = true;
+                    for (let i = 0; i < 50; i++) {
+                        particles.push(new Particle(this.x, this.y, this.color));
+                    }
+                }
+
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+              }
+
+              class Particle {
+                constructor(x, y, color) {
+                    this.x = x;
+                    this.y = y;
+                    this.color = color;
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 3;
+                    this.vx = Math.cos(angle) * speed;
+                    this.vy = Math.sin(angle) * speed;
+                    this.alpha = 1;
+                    this.decay = Math.random() * 0.015 + 0.005;
+                }
+
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.vy += 0.05; // gravity
+                    this.alpha -= this.decay;
+                }
+
+                draw() {
+                    ctx.save();
+                    ctx.globalAlpha = this.alpha;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                    ctx.restore();
+                }
+              }
+
+              function loop() {
+                // Clear with a trail effect
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.fillRect(0, 0, w, h);
+                ctx.globalCompositeOperation = 'lighter';
+
+                // Launch new firework randomly
+                if (Math.random() < 0.05) {
+                    fireworks.push(new Firework());
+                }
+
+                // Update and draw fireworks
+                for (let i = fireworks.length - 1; i >= 0; i--) {
+                    fireworks[i].update();
+                    fireworks[i].draw();
+                    if (fireworks[i].exploded) {
+                        fireworks.splice(i, 1);
+                    }
+                }
+
+                // Update and draw particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    particles[i].update();
+                    particles[i].draw();
+                    if (particles[i].alpha <= 0) {
+                        particles.splice(i, 1);
+                    }
+                }
+
+                requestAnimationFrame(loop);
+              }
+
+              loop();
+            }
+
+            function setUpBoard() {
+              document.getElementById("instructions").textContent = "Make " + M + " groups of " + M + "!  (By combining two at a time.)";
+              // Just sets up the dom elements; does not put words in them.
+              var b = document.getElementById("board");
+              const table = document.createElement('table');
+              table.id = 'the_table';
+              for (let i = 0; i < M; i++) {
+                const tr = document.createElement('tr');
+                tr.classList.add('.row');
+                for (let j = 0; j < M; j++) {
+                  const td = document.createElement('td');
+                  td.class = "bigbut";
+                  const button = document.createElement('button');
+                  button.class = "bigbut";
+                  button.onclick = function() {
+                    if (selected == button) {
+                      deselect();
+                      return;
+                    }
+                    button.style = "filter: invert(100%)";
+
+                    if (selected == 0) {
+                        selected = button;
+                        document.getElementById("deselect").disabled = false;
+                        return;
+                    }
+
+                    document.getElementById("deselect").disabled = true;
+
+                    if (button.category == selected.category) {
+
+                      firstbut = button;
+                      secondbut = selected;
+
+                      // Deselect
+                      selected.style = "";
+                      button.style = "";
+                      selected = 0;
+                      score = score + 1;
+
+                      // Merge
+                      firstbut.cluster = firstbut.cluster.concat(secondbut.cluster);
+                      // console.log(firstbut.cluster);
+                      if (firstbut.cluster.length == 2) {
+                        firstbut.innerHTML = '<b>' + firstbut.cluster.join('; ') + '</b>';
+                      } else {
+                        firstbut.innerHTML = '<b>' + firstbut.cluster.slice(0, 2).join(', ') + ', ... <span class="red">[' + firstbut.cluster.length + ']</span></b>';
+                        firstbut.title = firstbut.cluster.join('\n');
+                      }
+                      if (firstbut.cluster.length == M) {
+                        finishCategory(firstbut);
+                      }
+
+                      document.getElementById("score").textContent = score;
+                      // Remove the button for the eliminated word.
+                      secondbut.title = '';
+                      // if (currentWordIndex < wordlist.length) {
+                      //  secondbut.textContent = wordlist[currentWordIndex][0];
+                      //  secondbut.category = wordlist[currentWordIndex][1];
+                      // secondbut.cluster = [secondbut.textContent];
+                      //  currentWordIndex += 1;
+                      // } else {
+                        secondbut.textContent = '';
+                        secondbut.disabled = true;
+
+                        // Remove not just the button but the entire <td>.
+                        secondbut.parentElement.remove();
+                     // }
+
+                    } else {
+                      mistakes = mistakes + 1;
+                      document.getElementById("mistakes").textContent = mistakes;
+                      // Shake it
+                      button.classList.add('shake');
+                      selected.classList.add('shake');
+
+                      button.addEventListener('animationend', () => {
+                        button.classList.remove('shake');
+                        button.style = "";
+                      }, { once: true });
+
+                      old_selected = selected;
+                      old_selected.addEventListener('animationend', () => {
+                        old_selected.classList.remove('shake');
+                        old_selected.style = "";
+                      }, { once: true });
+
+                      selected = 0;
+                    }
+                    saveState();
+                    if (score == M * (M - 1)) {
+                      window.alert("You win!!");
+                      startFireworks();
+                      document.getElementById("newgame").style.display = "inline-block";
+                    }
+                  };
+                  td.appendChild(button);
+                  tr.appendChild(td);
+                }
+                table.appendChild(tr);
+              }
+
+              document.getElementById("board").appendChild(table);
+            }
+
+            function loadState() {
+              s = localStorage.getItem('M');
+              if (s !== null && s != M) {
+                resetGame();
+                return;
+              }
+
+              s = localStorage.getItem('score');
+              if (s == null) {
+                putWordsInBoard();
+                return;
+              }
+              score = Number(s);
+              document.getElementById("score").textContent = score;
+
+              s = localStorage.getItem('mistakes');
+              if (s == null) {
+                putWordsInBoard();
+                return;
+              }
+              mistakes = Number(s);
+              document.getElementById("mistakes").textContent = mistakes;
+
+              var currentWordIndex = 0;
+              var table = document.getElementById("the_table");
+              var cells_to_remove = [];
+
+              for (let i = 0, row; row = table.rows[i]; i++) {
+                for (let j = 0, col; col = row.cells[j]; j++) {
+                  var button = col.firstElementChild;
+                  // button.pos = currentWordIndex;
+                  button.category = localStorage.getItem(`${i}_${j}_category`);
+                  button.cluster = JSON.parse(localStorage.getItem(`${i}_${j}_cluster`));
+                  if (Array.isArray(button.cluster) && button.cluster.length == M) {
+                    finishCategory(button);
+                  }
+                  button.innerHTML = localStorage.getItem(`${i}_${j}_innerHTML`);
+                  button.title = localStorage.getItem(`${i}_${j}_title`);
+                  currentWordIndex += 1;
+                  if (button.innerHTML == '') {
+                    // No word here, remove the whole <td>
+                    cells_to_remove.push(col);
+                  }
+                }
+              }
+
+              for (let i = 0; i < cells_to_remove.length; i++) {
+                cells_to_remove[i].remove();
+              }
+
+              if (score >= M * (M - 1)) {
+                document.getElementById("newgame").style.display = "inline-block";
+              }
+            }
+
+            checkCategories();
+            setUpBoard();
+            loadState();
+    </script>
+  </body>
+</html>
